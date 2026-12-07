@@ -1,0 +1,12 @@
+# Node
+node_modules/
+.next/
+
+# Environment
+.serena/
+.env
+.env.*
+
+# Git
+.git
+.gitignore
