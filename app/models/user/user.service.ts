@@ -30,10 +30,18 @@ export const createUserService = (userRepository: UserRepository) => {
   }
 
   const update = async (email: string, user: UserUpdateInput) => {
+    const oldUser = await userRepository.getByEmail(validate(emailSchema, email))
+
+    if (!oldUser) throw Error("User not found")
+
     return userRepository.update(validate(emailSchema, email), validate(userUpdateSchema, user))
   }
 
   const deleteUser = async (email: string) => {
+    const user = await userRepository.getByEmail(validate(emailSchema, email))
+
+    if (!user) throw Error("User not found")
+
     return userRepository.delete(validate(emailSchema, email));
   };
 
