@@ -1,4 +1,3 @@
-import "server-only"
 import { UserInput, userInsertSchema, UserUpdateInput, userUpdateSchema } from "@/drizzle/schemas/users";
 import { UserRepository } from "./user.repository";
 import { z } from "zod";
@@ -18,19 +17,19 @@ export const createUserService = (userRepository: UserRepository) => {
 
   const emailSchema = z.email()
 
-  const getAll = () => {
+  const getAll = async () => {
     return userRepository.getAll()
   }
 
-  const getByEmail = (email: string) => {
+  const getByEmail = async (email: string) => {
     return userRepository.getByEmail(validate(emailSchema, email))
   }
 
-  const create = (user: UserInput) => {
+  const create = async (user: UserInput) => {
     return userRepository.create(validate(userInsertSchema, user))
   }
 
-  const update = (email: string, user: UserUpdateInput) => {
+  const update = async (email: string, user: UserUpdateInput) => {
     return userRepository.update(validate(emailSchema, email), validate(userUpdateSchema, user))
   }
 
