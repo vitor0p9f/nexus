@@ -19,18 +19,25 @@ export const usersTable = pgTable("users", {
   state: stateEnum().notNull()
 })
 
+const emailSchema = z.email({
+  error: "Invalid e-mail format"
+})
+
+const phoneSchema = z.e164({
+  error: "Invalid phone format"
+})
+
 export const userInsertSchema = createInsertSchema(usersTable, {
-  email: () => z.email({
-    error: "Invalid e-mail format"
-  }),
-  phone: () => z.e164({
-    error: "Invalid phone format"
-  })
+  email: () => emailSchema,
+  phone: () => phoneSchema
+})
+
+export const userUpdateSchema = createUpdateSchema(usersTable, {
+  email: () => emailSchema,
+  phone: () => phoneSchema
 })
 
 export const userSelectSchema = createSelectSchema(usersTable)
-
-export const userUpdateSchema = createUpdateSchema(usersTable)
 
 export type UserInput = z.input<typeof userInsertSchema>
 
