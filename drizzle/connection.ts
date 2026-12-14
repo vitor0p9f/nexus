@@ -1,3 +1,4 @@
+import "server-only"
 import dotenv from "dotenv"
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { PathLike } from "node:fs";
