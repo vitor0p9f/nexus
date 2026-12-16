@@ -4,79 +4,87 @@ import "server-only"
 import type { WorkspaceRepository } from "@/app/models/workspace/workspace.repository"
 import {
   Workspace,
+  workspaceIdInsertSchema,
   WorkspaceInput,
   workspaceInsertSchema,
   WorkspaceUpdateInput,
   workspaceUpdateSchema,
-} from "@/drizzle/schemas/workspaces"
-import { schemaValidator } from "@/drizzle/validators"
-import {
-  WorkspaceCodes,
-  WorkspaceResult,
-} from "@/app/models/workspace/workspace.codes"
+} from "@/lib/schemas/workspaces"
 import { getPostgresError } from "@/lib/database-errors"
+import { Codes } from "@/lib/codes"
+import type { Result } from "@/lib/result"
+import { schemaValidator } from "@/lib/schemas/validator"
 
-const mapDatabaseError = (error: unknown): WorkspaceCodes => {
+const logDatabaseError = (error: unknown) => {
+  console.error("[workspace] database error", error)
+}
+
+const mapDatabaseError = (error: unknown): Codes => {
+  logDatabaseError(error)
+
   const pgError = getPostgresError(error)
 
-  if (
-    pgError.code === "23505" &&
-    pgError.constraint === "workspaces_name_key"
-  ) {
-    return WorkspaceCodes.NAME_TAKEN
+  if (pgError.code === "23505") {
+    return Codes.CONFLICT
   }
 
-  return WorkspaceCodes.DATABASE_ERROR
+  return Codes.DATABASE_ERROR
 }
 
 export const createWorkspaceService = (
   workspaceRepository: WorkspaceRepository
 ) => {
-  const getAll = async (): Promise<WorkspaceResult<Workspace[]>> => {
+  const parseId = (id: number): Result<number> => {
+    const parsed = schemaValidator(workspaceIdInsertSchema, { id })
+
+    if (!parsed.ok) return parsed
+
+    return { ok: true, data: parsed.data.id }
+  }
+
+  const getAll = async (): Promise<Result<Workspace[]>> => {
     try {
       const data = await workspaceRepository.getAll()
 
       return { ok: true, data }
-    } catch {
-      return { ok: false, code: WorkspaceCodes.DATABASE_ERROR }
+    } catch (error) {
+      logDatabaseError(error)
+
+      return { ok: false, code: Codes.DATABASE_ERROR }
     }
   }
 
   const getById = async (
     id: number
-  ): Promise<WorkspaceResult<Workspace>> => {
+  ): Promise<Result<Workspace>> => {
     try {
-      const workspace = await workspaceRepository.getById(id)
+      const parsedId = parseId(id)
+
+      if (!parsedId.ok) return parsedId
+
+      const workspace = await workspaceRepository.getById(parsedId.data)
 
       if (!workspace) {
-        return { ok: false, code: WorkspaceCodes.NOT_FOUND }
+        return { ok: false, code: Codes.NOT_FOUND }
       }
 
       return { ok: true, data: workspace }
-    } catch {
-      return { ok: false, code: WorkspaceCodes.DATABASE_ERROR }
+    } catch (error) {
+      logDatabaseError(error)
+
+      return { ok: false, code: Codes.DATABASE_ERROR }
     }
   }
 
   const create = async (
     workspace: WorkspaceInput
-  ): Promise<WorkspaceResult<Workspace>> => {
+  ): Promise<Result<Workspace>> => {
     const parsed = schemaValidator(workspaceInsertSchema, workspace)
 
-    if (!parsed.ok) {
-      return {
-        ok: false,
-        code: WorkspaceCodes.VALIDATION_ERROR,
-        errors: parsed.errors,
-      }
-    }
+    if (!parsed.ok) return parsed
 
     try {
       const data = await workspaceRepository.create(parsed.data)
-
-      if (!data) {
-        return { ok: false, code: WorkspaceCodes.CREATION_ERROR }
-      }
 
       return { ok: true, data }
     } catch (error) {
@@ -90,16 +98,20 @@ export const createWorkspaceService = (
   const update = async (
     id: number,
     workspace: WorkspaceUpdateInput
-  ): Promise<WorkspaceResult<Workspace>> => {
-    const parsed = schemaValidator(workspaceUpdateSchema, workspace, WorkspaceCodes.VALIDATION_ERROR)
+  ): Promise<Result<Workspace>> => {
+    const parsedId = parseId(id)
+
+    if (!parsedId.ok) return parsedId
+
+    const parsed = schemaValidator(workspaceUpdateSchema, workspace)
 
     if (!parsed.ok) return parsed
 
     try {
-      const data = await workspaceRepository.update(id, parsed.data)
+      const data = await workspaceRepository.update(parsedId.data, parsed.data)
 
       if (!data) {
-        return { ok: false, code: WorkspaceCodes.NOT_FOUND }
+        return { ok: false, code: Codes.NOT_FOUND }
       }
 
       return { ok: true, data }
@@ -113,17 +125,23 @@ export const createWorkspaceService = (
 
   const deleteWorkspace = async (
     id: number
-  ): Promise<WorkspaceResult<void>> => {
+  ): Promise<Result<void>> => {
     try {
-      const deleted = await workspaceRepository.delete(id)
+      const parsed = parseId(id)
+
+      if (!parsed.ok) return parsed
+
+      const deleted = await workspaceRepository.delete(parsed.data)
 
       if (!deleted) {
-        return { ok: false, code: WorkspaceCodes.NOT_FOUND }
+        return { ok: false, code: Codes.NOT_FOUND }
       }
 
       return { ok: true, data: undefined }
-    } catch {
-      return { ok: false, code: WorkspaceCodes.DATABASE_ERROR }
+    } catch (error) {
+      logDatabaseError(error)
+
+      return { ok: false, code: Codes.DATABASE_ERROR }
     }
   }
 

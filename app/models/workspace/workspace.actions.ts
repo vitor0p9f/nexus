@@ -1,7 +1,7 @@
 "use server"
 
 import { services } from "@/app/binds.services"
-import { WorkspaceInput, WorkspaceUpdateInput } from "@/drizzle/schemas/workspaces"
+import { WorkspaceInput, WorkspaceUpdateInput } from "@/lib/schemas/workspaces"
 
 export const getAll = async () => {
   return await services.workspace.getAll()

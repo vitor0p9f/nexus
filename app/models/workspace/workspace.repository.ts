@@ -1,5 +1,6 @@
 import "server-only"
-import { Workspace, WorkspaceInput, workspacesTable, WorkspaceUpdateInput } from "@/drizzle/schemas/workspaces"
+import { workspacesTable } from "@/drizzle/schemas/workspaces"
+import { Workspace, WorkspaceInput, WorkspaceUpdateInput } from "@/lib/schemas/workspaces"
 import { eq } from "drizzle-orm"
 import { NodePgDatabase } from "drizzle-orm/node-postgres"
 
@@ -20,11 +21,15 @@ export const createWorkspaceRepository = (databaseConnection: NodePgDatabase) =>
     return workspace
   }
 
-  const create = async (workspace: WorkspaceInput): Promise<Workspace | undefined> => {
+  const create = async (workspace: WorkspaceInput): Promise<Workspace> => {
     const [created] = await databaseConnection
       .insert(workspacesTable)
       .values(workspace)
       .returning()
+
+    if (!created) {
+      throw new Error("Workspace insert did not return a row")
+    }
 
     return created
   }
