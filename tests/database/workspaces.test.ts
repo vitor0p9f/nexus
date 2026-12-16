@@ -3,8 +3,9 @@ import { testDatabaseConnection } from "@/drizzle/connection"
 import { faker } from "@faker-js/faker"
 import { createWorkspaceRepository } from "@/app/models/workspace/workspace.repository"
 import { createWorkspaceService } from "@/app/models/workspace/workspace.service"
-import { WorkspaceInput, workspacesTable } from "@/drizzle/schemas/workspaces"
-import { WorkspaceCodes } from "@/app/models/workspace/workspace.codes"
+import { workspacesTable } from "@/drizzle/schemas/workspaces"
+import { WorkspaceInput } from "@/lib/schemas/workspaces"
+import { Codes } from "@/lib/codes"
 
 const workspaceRepository = createWorkspaceRepository(testDatabaseConnection)
 const workspaceService = createWorkspaceService(workspaceRepository)
@@ -38,7 +39,7 @@ describe("Create function", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      code: WorkspaceCodes.VALIDATION_ERROR
+      code: Codes.VALIDATION_ERROR
     })
   })
 
@@ -51,7 +52,7 @@ describe("Create function", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      code: WorkspaceCodes.NAME_TAKEN
+      code: Codes.CONFLICT
     })
   })
 })
@@ -83,7 +84,7 @@ describe("Read function", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      code: WorkspaceCodes.NOT_FOUND
+      code: Codes.NOT_FOUND
     })
   })
 
@@ -137,7 +138,7 @@ describe("Update function", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      code: WorkspaceCodes.NOT_FOUND
+      code: Codes.NOT_FOUND
     })
   })
 
@@ -154,7 +155,7 @@ describe("Update function", () => {
 
     expect(result).toMatchObject({
       ok: false,
-      code: WorkspaceCodes.VALIDATION_ERROR,
+      code: Codes.VALIDATION_ERROR,
       errors: [
         {
           message: "Workspace name is required",
@@ -180,7 +181,7 @@ describe("Update function", () => {
 
     expect(result).toEqual({
       ok: false,
-      code: WorkspaceCodes.NAME_TAKEN,
+      code: Codes.CONFLICT,
     })
   })
 })
@@ -197,12 +198,12 @@ describe("Delete function", () => {
     expect(result).toEqual({ ok: true, data: undefined })
 
     const afterDelete = await workspaceService.getById(creation.data.id)
-    expect(afterDelete).toEqual({ ok: false, code: WorkspaceCodes.NOT_FOUND })
+    expect(afterDelete).toEqual({ ok: false, code: Codes.NOT_FOUND })
   })
 
   test("blocks delete of a nonexistent workspace", async () => {
     const result = await workspaceService.delete(999_999)
 
-    expect(result).toEqual({ ok: false, code: WorkspaceCodes.NOT_FOUND })
+    expect(result).toEqual({ ok: false, code: Codes.NOT_FOUND })
   })
 })
