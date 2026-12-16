@@ -1,17 +1,17 @@
-import { Result } from "@/lib/result"
+import { Codes } from "@/lib/codes"
+import type { Result } from "@/lib/result"
 import z from "zod"
 
-export const schemaValidator = <T, E extends string = "VALIDATION_ERROR">(
+export const schemaValidator = <T>(
   schema: z.ZodType<T>,
-  data: unknown,
-  validationCode: E = "VALIDATION_ERROR" as E
-): Result<T, E> => {
+  data: unknown
+): Result<T, Codes> => {
   const result = schema.safeParse(data)
 
   if (!result.success) {
     return {
       ok: false,
-      code: validationCode,
+      code: Codes.VALIDATION_ERROR,
       errors: result.error.issues.map((issue) => ({
         path: issue.path.join("."),
         message: issue.message,
@@ -21,5 +21,3 @@ export const schemaValidator = <T, E extends string = "VALIDATION_ERROR">(
 
   return { ok: true, data: result.data }
 }
-
-export const emailSchema = z.email()
